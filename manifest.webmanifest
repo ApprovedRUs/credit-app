@@ -1,11 +1,11 @@
 {
-  "name": "Clearpath",
-  "short_name": "Clearpath",
+  "name": "UpMoney",
+  "short_name": "UpMoney",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
-  "background_color": "#fffdf9",
-  "theme_color": "#fffdf9",
+  "background_color": "#f6f3ec",
+  "theme_color": "#f6f3ec",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
