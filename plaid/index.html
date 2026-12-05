@@ -22,6 +22,8 @@
   a.btn { display:none; margin-top:1.6rem; padding:1rem 1.8rem; border-radius:999px; background:var(--deep); color:#fff; font-weight:700; text-decoration:none; }
   .done a.btn, .err a.btn { display:inline-block; }
   .err .ring { display:none; }
+  a.cancel { display:inline-block; margin-top:1.4rem; color:var(--deep); font-weight:600; text-underline-offset:3px; }
+  .done a.cancel, .err a.cancel { display:none; }
   .lock { margin-top:2.2rem; font-size:.8rem; color:var(--soft); }
   .lock b { color:var(--gold); }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -36,6 +38,7 @@
   <div class="ring" aria-hidden="true"></div>
   <div class="check" aria-hidden="true">&#10003;</div>
   <a class="btn" id="back" href="upmoney://plaid-done">Back to UpMoney</a>
+  <a class="cancel" id="cancel" href="upmoney://plaid-done?ok=0">Cancel and go back to UpMoney</a>
   <div class="lock"><b>&#9679;</b> Secured by Plaid, used by thousands of finance apps</div>
 </main>
 <script src="https://cdn.plaid.com/link/v2/stable/link-initialize.js"></script>
