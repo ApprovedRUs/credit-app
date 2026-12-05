@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>UpMoney · Connect your bank</title>
+<link rel="icon" href="/icon-192.png">
+<style>
+  :root { --paper:#f6f3ec; --ink:#10241c; --soft:#5b6b63; --brand:#0f7a4f; --deep:#0d3b2c; --gold:#c9a24b; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; min-height:100%; background:var(--paper); color:var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+  main { min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding: calc(env(safe-area-inset-top) + 2rem) 1.75rem calc(env(safe-area-inset-bottom) + 2rem); }
+  img { width:72px; height:72px; border-radius:18px; box-shadow:0 10px 30px rgba(13,59,44,.18); }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size:1.7rem; line-height:1.15; margin:1.4rem 0 .5rem; letter-spacing:-.01em; }
+  p { margin:0 auto; max-width:22rem; color:var(--soft); line-height:1.45; }
+  .ring { width:44px; height:44px; margin:1.6rem auto 0; border-radius:50%; border:3px solid rgba(15,122,79,.18); border-top-color:var(--brand); animation:spin .9s linear infinite; }
+  .done .ring { display:none; }
+  .check { display:none; width:56px; height:56px; margin:1.4rem auto 0; border-radius:50%; background:var(--brand); color:#fff; font-size:30px; line-height:56px; }
+  .done .check { display:block; }
+  a.btn { display:none; margin-top:1.6rem; padding:1rem 1.8rem; border-radius:999px; background:var(--deep); color:#fff; font-weight:700; text-decoration:none; }
+  .done a.btn, .err a.btn { display:inline-block; }
+  .err .ring { display:none; }
+  .lock { margin-top:2.2rem; font-size:.8rem; color:var(--soft); }
+  .lock b { color:var(--gold); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .ring { animation:none; } }
+</style>
+</head>
+<body>
+<main id="m">
+  <img src="/icon-192.png" alt="UpMoney">
+  <h1 id="t">Connecting your bank</h1>
+  <p id="s">Plaid opens in a moment. Your bank password goes to your bank only, never to UpMoney.</p>
+  <div class="ring" aria-hidden="true"></div>
+  <div class="check" aria-hidden="true">&#10003;</div>
+  <a class="btn" id="back" href="upmoney://plaid-done">Back to UpMoney</a>
+  <div class="lock"><b>&#9679;</b> Secured by Plaid, used by thousands of finance apps</div>
+</main>
+<script src="https://cdn.plaid.com/link/v2/stable/link-initialize.js"></script>
+<script>
+(function () {
+  // Bank sign-in for the UpMoney iPhone app. The app opens this page in Safari with a one-time link token, so banks
+  // that use their own sign-in page (Chase, Wells Fargo, Bank of America...) can send the member there and back here.
+  // When the bank is linked, this page hands the result straight to UpMoney's server, then returns to the app.
+  var FN = "https://tsuqamjntxvhfttyoomj.supabase.co/functions/v1/plaid";
+  var KEY = "sb_publishable_nvD_fHtspIA1ywdyBrmfWQ_uUVmNjr5";
+  var m = document.getElementById("m"), t = document.getElementById("t"), s = document.getElementById("s");
+  function show(state, title, text, ok) {
+    m.className = state; t.textContent = title; s.textContent = text;
+    var back = "upmoney://plaid-done?ok=" + (ok ? "1" : "0");
+    document.getElementById("back").href = back;
+    if (state === "done") setTimeout(function () { location.href = back; }, 900);
+  }
+  var q = new URLSearchParams(location.search);
+  var returning = q.has("oauth_state_id");
+  var token = returning ? sessionStorage.getItem("upm_lt") || localStorage.getItem("upm_lt") : q.get("t");
+  if (!token || !window.Plaid) { show("err", "This link has expired", "Go back to UpMoney and tap Connect a bank again.", false); return; }
+  sessionStorage.setItem("upm_lt", token); localStorage.setItem("upm_lt", token);
+  if (!returning) history.replaceState(null, "", location.pathname); // keep the token out of the address bar
+  function forget() { sessionStorage.removeItem("upm_lt"); localStorage.removeItem("upm_lt"); }
+  var h = Plaid.create({
+    token: token,
+    receivedRedirectUri: returning ? location.href : undefined,
+    onSuccess: function (publicToken, meta) {
+      show("", "Saving your bank", "One moment while we bring in your balances.", false);
+      fetch(FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + KEY },
+        body: JSON.stringify({ action: "finish", link_token: token, public_token: publicToken, institution: (meta && meta.institution && meta.institution.name) || "" }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          forget();
+          if (j && !j.error) show("done", "Your bank is connected", "Taking you back to UpMoney.", true);
+          else show("err", "We could not save your bank", j && j.error === "too_many" ? "You can link up to 10 banks." : "Go back to UpMoney and try again.", false);
+        })
+        .catch(function () { show("err", "No connection", "Check your internet, then go back to UpMoney and try again.", false); });
+    },
+    onExit: function () { forget(); show("err", "No bank connected", "You can connect one any time from UpMoney.", false); }
+  });
+  h.open();
+})();
+</script>
+</body>
+</html>
